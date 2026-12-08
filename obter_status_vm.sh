@@ -14,14 +14,29 @@ fi
 PUBLIC_IP=$(./obter_ip_vm.sh)
 
 echo "Consultando $SSH_USER@$PUBLIC_IP..."
-ssh -i "$SSH_KEY" -o IdentitiesOnly=yes -o StrictHostKeyChecking=accept-new "$SSH_USER@$PUBLIC_IP" '
+ssh -T -i "$SSH_KEY" -o IdentitiesOnly=yes -o StrictHostKeyChecking=accept-new "$SSH_USER@$PUBLIC_IP" 'bash -s' <<'EOF'
   echo "=== cloud-init ==="
   cloud-init status || true
   echo ""
-  echo "=== jogoteca.service ==="
-  if ! sudo systemctl status jogoteca --no-pager; then
+  echo "=== pm2-ubuntu.service ==="
+  PM2_OK=true
+  if ! sudo systemctl status pm2-ubuntu --no-pager; then
+    PM2_OK=false
+  fi
+  echo ""
+  echo "=== pm2 list ==="
+  if ! pm2 status; then
+    PM2_OK=false
+  fi
+  echo ""
+  echo "=== nginx.service ==="
+  NGINX_OK=true
+  if ! sudo systemctl status nginx --no-pager; then
+    NGINX_OK=false
+  fi
+  if [ "$PM2_OK" = false ] || [ "$NGINX_OK" = false ]; then
     echo ""
     echo "=== ultimas linhas de /var/log/cloud-init-output.log ==="
-    sudo tail -n 5 /var/log/cloud-init-output.log || true
+    sudo sed '/^Generating public\/private rsa key pair/,$d' /var/log/cloud-init-output.log | tail -n 5 || true
   fi
-'
+EOF
