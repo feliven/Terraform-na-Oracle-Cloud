@@ -33,3 +33,21 @@ variable "subnet_ocids" {
   default     = ["ocid1.subnet.oc1.sa-saopaulo-1.aaaaaaaa3slj4bgzguwlavbqv6n7iqx4st7vrzxdm5qf6ufseyt3l4ntozpq"]
 }
 
+variable "env_content" {
+  description = "Conteudo completo do arquivo .env da aplicacao Flask."
+  type        = string
+  sensitive   = true
+}
+
+variable "ssl_cert" {
+  description = "Certificado SSL da Cloudflare (/etc/ssl/cloudflare/top.pem)."
+  type        = string
+  sensitive   = true
+}
+
+variable "ssl_key" {
+  description = "Chave privada SSL da Cloudflare (/etc/ssl/cloudflare/top.key)."
+  type        = string
+  sensitive   = true
+}
+

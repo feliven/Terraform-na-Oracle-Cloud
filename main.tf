@@ -42,6 +42,14 @@ resource "oci_core_instance" "instance" {
 
   metadata = {
     "ssh_authorized_keys" = file("oci.pub")
-    "user_data"           = filebase64("startup.sh")
+    "user_data" = base64encode(templatefile("${path.module}/startup.sh", {
+      env_file_b64 = base64encode(var.env_content)
+      ssl_cert_b64 = base64encode(var.ssl_cert)
+      ssl_key_b64  = base64encode(var.ssl_key)
+    }))
   }
+}
+
+output "public_ip" {
+  value = oci_core_instance.instance.public_ip
 }
