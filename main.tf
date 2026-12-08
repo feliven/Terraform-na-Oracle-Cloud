@@ -40,13 +40,47 @@ resource "oci_core_instance" "instance" {
     subnet_id        = oci_core_subnet.subnet.id
   }
 
+  # Envia apenas o script de inicializacao em user_data; os segredos vao por SSH.
   metadata = {
     "ssh_authorized_keys" = file("oci.pub")
-    "user_data" = base64encode(templatefile("${path.module}/startup.sh", {
-      env_file_b64 = base64encode(var.env_content)
-      ssl_cert_b64 = base64encode(var.ssl_cert)
-      ssl_key_b64  = base64encode(var.ssl_key)
-    }))
+    "user_data"           = base64encode(file("${path.module}/startup.sh"))
+  }
+
+  # Usada pelos provisioners para acessar a VM e transferir os arquivos.
+  connection {
+    type        = "ssh"
+    user        = "ubuntu"
+    host        = self.public_ip
+    private_key = file(var.ssh_private_key_path)
+    timeout     = "15m"
+  }
+
+  # Prepara um diretorio privado para receber temporariamente os arquivos.
+  provisioner "remote-exec" {
+    inline = [
+      "mkdir -p /home/ubuntu/.startup-secrets",
+      "chmod 700 /home/ubuntu/.startup-secrets"
+    ]
+  }
+
+  provisioner "file" {
+    content     = var.env_content
+    destination = "/home/ubuntu/.startup-secrets/springbootapp.env.upload"
+  }
+
+  provisioner "file" {
+    content     = var.ssl_cert
+    destination = "/home/ubuntu/.startup-secrets/top.pem.upload"
+  }
+
+  provisioner "file" {
+    content     = var.ssl_key
+    destination = "/home/ubuntu/.startup-secrets/top.key.upload"
+  }
+
+  # Avisa startup.sh que todos os arquivos foram transferidos e podem ser instalados.
+  provisioner "remote-exec" {
+    inline = ["touch /home/ubuntu/.startup-secrets/.ready"]
   }
 }
 

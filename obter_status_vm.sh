@@ -18,15 +18,16 @@ ssh -T -i "$SSH_KEY" -o IdentitiesOnly=yes -o StrictHostKeyChecking=accept-new "
   echo "=== cloud-init ==="
   cloud-init status || true
   echo ""
-  echo "=== pm2-ubuntu.service ==="
-  PM2_OK=true
-  if ! sudo systemctl status pm2-ubuntu --no-pager; then
-    PM2_OK=false
+  echo "=== postgresql.service ==="
+  POSTGRES_OK=true
+  if ! sudo systemctl status postgresql --no-pager; then
+    POSTGRES_OK=false
   fi
   echo ""
-  echo "=== pm2 list ==="
-  if ! pm2 status; then
-    PM2_OK=false
+  echo "=== springbootapp.service ==="
+  SPRING_OK=true
+  if ! sudo systemctl status springbootapp --no-pager; then
+    SPRING_OK=false
   fi
   echo ""
   echo "=== nginx.service ==="
@@ -34,9 +35,9 @@ ssh -T -i "$SSH_KEY" -o IdentitiesOnly=yes -o StrictHostKeyChecking=accept-new "
   if ! sudo systemctl status nginx --no-pager; then
     NGINX_OK=false
   fi
-  if [ "$PM2_OK" = false ] || [ "$NGINX_OK" = false ]; then
+  if [ "$POSTGRES_OK" = false ] || [ "$SPRING_OK" = false ] || [ "$NGINX_OK" = false ]; then
     echo ""
     echo "=== ultimas linhas de /var/log/cloud-init-output.log ==="
-    sudo sed '/^Generating public\/private rsa key pair/,$d' /var/log/cloud-init-output.log | tail -n 5 || true
+    sudo sed '/^Generating public\/private rsa key pair/,$d' /var/log/cloud-init-output.log | tail -n 10 || true
   fi
 EOF
